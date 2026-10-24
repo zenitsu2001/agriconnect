@@ -139,7 +139,7 @@ agriconnect:
     expiration: 1h
     issuer: agriconnect
   cors:
-    allowed-origins: http://localhost:4200
+    allowed-origins: http://localhost:4200,http://192.168.2.8:4200
   paiement:
     frontend-url: http://localhost:4200              # pages de retour du paiement
     url-publique-serveur: https://votre-domaine.sn   # joignable par les prestataires (webhooks) ; en local : un tunnel (ngrok...)

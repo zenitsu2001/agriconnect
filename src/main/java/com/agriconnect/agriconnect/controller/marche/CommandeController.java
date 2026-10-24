@@ -24,8 +24,9 @@ public class CommandeController {
 
     @GetMapping("/mes-achats")
     public PageResponse<CommandeResponse> mesAchats(@RequestParam(defaultValue = "0") int page,
-                                                    @RequestParam(defaultValue = "12") int taille) {
-        return commandeService.mesAchats(page, taille);
+                                                    @RequestParam(defaultValue = "12") int taille,
+                                                    @RequestParam(required = false) String statut) {
+        return commandeService.mesAchats(page, taille,statut);
     }
 
     /** PATCH /api/commandes/5/statut   {"statut":"confirmed"} */

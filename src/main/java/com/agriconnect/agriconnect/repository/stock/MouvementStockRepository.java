@@ -40,5 +40,8 @@ public interface MouvementStockRepository extends JpaRepository<MouvementStock, 
             group by m.region.id
             """)
     List<TotalParRegion> distributionParRegion(@Param("depuis") LocalDateTime depuis);
+
+    List<MouvementStock> findTop50ByArticleIdOrderByDateMouvementDescIdDesc(Long articleId);
+    void deleteByArticleId(Long articleId);
 }
 

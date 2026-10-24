@@ -18,6 +18,7 @@ import com.agriconnect.agriconnect.services.dto.marche.response.CommandeResponse
 import com.agriconnect.agriconnect.services.dto.parametrage.response.PageResponse;
 import com.agriconnect.agriconnect.services.mapper.ProduitMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -137,5 +138,31 @@ public class CommandeService {
         Long id = courant.id();
         if (!agriculteurs.existsById(id)) throw ApiException.forbidden("errors.auth.forbidden");
         return id;
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<CommandeResponse> mesAchats(int page, int taille, String statut) {
+        courant.entite();
+        StatutCommande filtre = filtreStatut(statut);
+        Pageable p = pageable(page, taille);
+        Page<Commande> resultat = filtre == null
+                ? commandes.findByAcheteurId(courant.id(), p)
+                : commandes.findByAcheteurIdAndStatut(courant.id(), filtre, p);
+        return PageResponse.de(resultat.map(mapper::toResponse));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<CommandeResponse> recues(int page, int taille, String statut) {
+        Long agriculteurId = idAgriculteur();
+        StatutCommande filtre = filtreStatut(statut);
+        Pageable p = pageable(page, taille);
+        Page<Commande> resultat = filtre == null
+                ? commandes.findByProduitAgriculteurId(agriculteurId, p)
+                : commandes.findByProduitAgriculteurIdAndStatut(agriculteurId, filtre, p);
+        return PageResponse.de(resultat.map(mapper::toResponse));
+    }
+
+    private StatutCommande filtreStatut(String code) {
+        return (code == null || code.isBlank()) ? null : FrontCodes.fromCode(StatutCommande.class, code);   // code inconnu : 400
     }
 }

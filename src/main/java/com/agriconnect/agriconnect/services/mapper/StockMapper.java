@@ -8,10 +8,7 @@ import com.agriconnect.agriconnect.services.dto.stock.request.ArticleStockReques
 import com.agriconnect.agriconnect.services.dto.stock.request.MouvementStockRequest;
 import com.agriconnect.agriconnect.services.dto.stock.response.ArticleStockResponse;
 import com.agriconnect.agriconnect.services.dto.stock.response.MouvementStockResponse;
-import org.mapstruct.InheritConfiguration;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
+import org.mapstruct.*;
 
 // ===== StockMapper.java =====
 @Mapper(config = CentralConfig.class, uses = {UtilisateurMapper.class, ReferenceResolver.class})
@@ -27,7 +24,10 @@ public interface StockMapper {
     @Mapping(source = "regionCode", target = "region")
     ArticleStock toEntity(ArticleStockRequest request);
 
+    // StockMapper : sans cela, vider un seuil dans le formulaire ne l'efface pas (même piège que la description du produit)
     @InheritConfiguration(name = "toEntity")
+    @Mapping(target = "seuilBas", nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.SET_TO_NULL)
+    @Mapping(target = "seuilHaut", nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.SET_TO_NULL)
     void mettreAJour(ArticleStockRequest request, @MappingTarget ArticleStock article);
 
     @Mapping(source = "article.id", target = "articleId")

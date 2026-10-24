@@ -54,7 +54,8 @@ public interface ProduitMapper {
     @Mapping(target = "auteur", ignore = true)
     Avis toEntity(AvisRequest request);
 
-    CommandeResponse toResponse(Commande commande);         // produit -> ProduitResume, acheteur -> UtilisateurResume
+    @Mapping(source = "produit.agriculteur", target = "vendeur")
+    CommandeResponse toResponse(Commande commande);       // produit -> ProduitResume, acheteur -> UtilisateurResume
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "dateCreation", ignore = true)

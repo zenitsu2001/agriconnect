@@ -15,4 +15,7 @@ public interface CommandeRepository extends JpaRepository<Commande, Long> {
     Page<Commande> findByAcheteurId(Long acheteurId, Pageable pageable);
     Page<Commande> findByProduitAgriculteurId(Long agriculteurId, Pageable pageable);
     boolean existsByAcheteurIdAndProduitIdAndStatut(Long acheteurId, Long produitId, StatutCommande statut);
+
+    Page<Commande> findByAcheteurIdAndStatut(Long acheteurId, StatutCommande statut, Pageable pageable);
+    Page<Commande> findByProduitAgriculteurIdAndStatut(Long agriculteurId, StatutCommande statut, Pageable pageable);
 }

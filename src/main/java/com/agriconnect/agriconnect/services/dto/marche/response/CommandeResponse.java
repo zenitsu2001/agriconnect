@@ -6,7 +6,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-public record CommandeResponse(Long id, ProduitResume produit, UtilisateurResume acheteur, BigDecimal quantite,
-                               BigDecimal prixUnitaire, BigDecimal montantTotal, String statut,
-                               String adresseLivraison, LocalDate dateLivraisonSouhaitee,
-                               LocalDateTime dateCreation) {}
+public record CommandeResponse(Long id, ProduitResume produit, UtilisateurResume acheteur, UtilisateurResume vendeur,
+                               BigDecimal quantite, BigDecimal prixUnitaire, BigDecimal montantTotal, String statut,
+                               String adresseLivraison, LocalDate dateLivraisonSouhaitee, LocalDateTime dateCreation) {}

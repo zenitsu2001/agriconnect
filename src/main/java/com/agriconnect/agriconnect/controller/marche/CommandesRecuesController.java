@@ -17,7 +17,8 @@ public class CommandesRecuesController {
 
     @GetMapping
     public PageResponse<CommandeResponse> recues(@RequestParam(defaultValue = "0") int page,
-                                                 @RequestParam(defaultValue = "12") int taille) {
-        return commandeService.recues(page, taille);
+                                                 @RequestParam(defaultValue = "12") int taille,
+                                                 @RequestParam(required = false) String statut) {
+        return commandeService.recues(page, taille, statut);
     }
 }

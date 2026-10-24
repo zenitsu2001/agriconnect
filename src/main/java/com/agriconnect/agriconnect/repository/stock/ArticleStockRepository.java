@@ -3,12 +3,15 @@ package com.agriconnect.agriconnect.repository.stock;
 
 import com.agriconnect.agriconnect.entity.stock.ArticleStock;
 import com.agriconnect.agriconnect.enums.TypeStock;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 public interface ArticleStockRepository extends JpaRepository<ArticleStock, Long> {
 
@@ -34,4 +37,9 @@ public interface ArticleStockRepository extends JpaRepository<ArticleStock, Long
     @Query("select count(a) from ArticleStock a " +
             "where a.proprietaire.id = :proprietaireId and a.seuilBas is not null and a.quantite <= a.seuilBas")
     long compterStockBas(@Param("proprietaireId") Long proprietaireId);
+
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from ArticleStock a where a.id = :id")
+    Optional<ArticleStock> verrouillerParId(@Param("id") Long id);
 }
