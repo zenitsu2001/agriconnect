@@ -66,4 +66,8 @@ public interface ProduitMapper {
     @Mapping(target = "statut", ignore = true)              // EN_ATTENTE par défaut
     @Mapping(source = "produitId", target = "produit")      // via ReferenceResolver
     Commande toEntity(CommandeRequest request);
+
+    @Mapping(target = "imagePrincipale",
+            expression = "java(produit.getImages() == null || produit.getImages().isEmpty() ? null : produit.getImages().get(0))")
+    ProduitReference toReference(Produit produit);
 }

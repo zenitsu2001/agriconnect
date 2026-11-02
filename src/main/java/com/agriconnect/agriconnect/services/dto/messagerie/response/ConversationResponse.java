@@ -5,5 +5,5 @@ import com.agriconnect.agriconnect.services.dto.metier.response.UtilisateurResum
 import java.time.LocalDateTime;
 
 public record ConversationResponse(Long id, UtilisateurResume contact, String dernierMessage,
-                                   boolean dernierMessageVocal, LocalDateTime derniereActivite,
-                                   long nonLus, boolean enLigne) {}
+                                   boolean dernierMessageVocal, boolean dernierMessageSupprime,
+                                   LocalDateTime derniereActivite, long nonLus, boolean enLigne) {}

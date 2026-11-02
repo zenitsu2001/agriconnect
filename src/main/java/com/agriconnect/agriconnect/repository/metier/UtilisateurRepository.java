@@ -12,4 +12,6 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
     boolean existsByEmail(String email);
     boolean existsByTelephone(String telephone);
     Optional<Utilisateur> findByTelephone(String telephone);
+
+    boolean existsByIdAndActifTrue(Long id);
 }

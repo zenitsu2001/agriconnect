@@ -6,6 +6,8 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 import org.springframework.kafka.annotation.EnableKafka;
 
+import java.util.TimeZone;
+
 @SpringBootApplication
 //@EnableDiscoveryClient   // Enregistrement auprès d'Eureka
 @EnableKafka             // Activation des consumers Kafka
@@ -13,6 +15,7 @@ import org.springframework.kafka.annotation.EnableKafka;
 public class AgriconnectApplication {
 
     public static void main(String[] args) {
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         SpringApplication.run(AgriconnectApplication.class, args);
     }
 
