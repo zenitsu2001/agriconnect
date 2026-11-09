@@ -10,6 +10,7 @@ import com.agriconnect.agriconnect.repository.parametre.RegionRepository;
 import com.agriconnect.agriconnect.security.UtilisateurCourant;
 import com.agriconnect.agriconnect.services.dto.marche.MarcheProperties;
 import com.agriconnect.agriconnect.services.dto.marche.request.ProduitRequest;
+import com.agriconnect.agriconnect.services.dto.marche.response.ProduitApercu;
 import com.agriconnect.agriconnect.services.dto.marche.response.ProduitReference;
 import com.agriconnect.agriconnect.services.dto.marche.response.ProduitResponse;
 import com.agriconnect.agriconnect.services.dto.marche.response.ProduitStats;
@@ -168,5 +169,17 @@ public class ProduitService {
             throw ApiException.notFound("errors.resource.notFound");
         }
         return mapper.toReference(produit);
+    }
+
+
+    @Transactional(readOnly = true)
+    public ProduitApercu apercu(Long id) {
+        Long utilisateurId = courant.entite().getId();
+        Produit produit = produits.findById(id).orElseThrow(() -> ApiException.notFound("errors.resource.notFound"));
+        boolean proprietaire = produit.getAgriculteur().getId().equals(utilisateurId);
+        if (!proprietaire && produit.getStatut() != StatutProduit.EN_VENTE) {
+            throw ApiException.notFound("errors.resource.notFound");
+        }
+        return mapper.toApercu(produit);
     }
 }

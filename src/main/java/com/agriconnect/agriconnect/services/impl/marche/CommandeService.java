@@ -6,6 +6,7 @@ import com.agriconnect.agriconnect.entity.metier.Utilisateur;
 import com.agriconnect.agriconnect.enums.FrontCodes;
 import com.agriconnect.agriconnect.enums.StatutCommande;
 import com.agriconnect.agriconnect.enums.StatutProduit;
+import com.agriconnect.agriconnect.enums.TypeNotification;
 import com.agriconnect.agriconnect.exception.ApiException;
 import com.agriconnect.agriconnect.repository.marche.CommandeRepository;
 import com.agriconnect.agriconnect.repository.marche.ProduitRepository;
@@ -16,6 +17,7 @@ import com.agriconnect.agriconnect.services.dto.marche.request.CommandeRequest;
 import com.agriconnect.agriconnect.services.dto.marche.request.CommandeStatutRequest;
 import com.agriconnect.agriconnect.services.dto.marche.response.CommandeResponse;
 import com.agriconnect.agriconnect.services.dto.parametrage.response.PageResponse;
+import com.agriconnect.agriconnect.services.impl.notification.NotificationService;
 import com.agriconnect.agriconnect.services.mapper.ProduitMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -26,6 +28,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.RoundingMode;
+import java.util.Map;
 
 // ===== CommandeService.java =====
 @Service
@@ -38,7 +41,7 @@ public class CommandeService {
     private final CommandeRepository commandes;
     private final ProduitMapper mapper;
     private final MarcheProperties props;
-
+    private final NotificationService notifications;
     /** Passer commande. Le prix est celui du produit AU MOMENT de la commande, jamais celui du navigateur. */
     @Transactional
     public CommandeResponse creer(CommandeRequest request) {
@@ -60,7 +63,12 @@ public class CommandeService {
         commande.setPrixUnitaire(produit.getPrix());
         commande.setMontantTotal(produit.getPrix().multiply(request.quantite()).setScale(2, RoundingMode.HALF_UP));
         // statut : EN_ATTENTE par défaut (@PrePersist). La quantité du produit ne baisse qu'à la CONFIRMATION.
-        return mapper.toResponse(commandes.save(commande));
+        Commande enregistree = commandes.save(commande);
+        notifications.notifier(produit.getAgriculteur().getId(), TypeNotification.COMMANDE,
+                "notifications.order.new.title", "notifications.order.new.message",
+                Map.of("acheteur", NotificationService.nomComplet(acheteur), "produit", produit.getNom()),
+                "/agriculteur/orders");
+        return mapper.toResponse(enregistree);
     }
 
     @Transactional(readOnly = true)
@@ -103,6 +111,7 @@ public class CommandeService {
         }
 
         commande.setStatut(cible);
+        notifierChangement(commande, cible, vendeur);
         return mapper.toResponse(commande);
     }
 
@@ -164,5 +173,30 @@ public class CommandeService {
 
     private StatutCommande filtreStatut(String code) {
         return (code == null || code.isBlank()) ? null : FrontCodes.fromCode(StatutCommande.class, code);   // code inconnu : 400
+    }
+
+    /** Prévient l'AUTRE personne : le vendeur agit, l'acheteur est prévenu ; l'acheteur annule, c'est le vendeur. */
+    private void notifierChangement(Commande commande, StatutCommande cible, boolean parLeVendeur) {
+        Produit produit = commande.getProduit();
+        Utilisateur vendeur = produit.getAgriculteur();
+        Utilisateur acheteur = commande.getAcheteur();
+        Map<String, String> params = Map.of(
+                "vendeur", NotificationService.nomComplet(vendeur),
+                "acheteur", NotificationService.nomComplet(acheteur),
+                "produit", produit.getNom());
+        String lienAchats = "/agriculteur/orders?onglet=purchases";
+        switch (cible) {
+            case CONFIRMEE -> notifications.notifier(acheteur.getId(), TypeNotification.COMMANDE,
+                    "notifications.order.confirmed.title", "notifications.order.confirmed.message", params, lienAchats);
+            case LIVREE -> notifications.notifier(acheteur.getId(), TypeNotification.COMMANDE,
+                    "notifications.order.delivered.title", "notifications.order.delivered.message", params, lienAchats);
+            case ANNULEE -> {
+                if (parLeVendeur) notifications.notifier(acheteur.getId(), TypeNotification.COMMANDE,
+                        "notifications.order.cancelledBySeller.title", "notifications.order.cancelledBySeller.message", params, lienAchats);
+                else notifications.notifier(vendeur.getId(), TypeNotification.COMMANDE,
+                        "notifications.order.cancelledByBuyer.title", "notifications.order.cancelledByBuyer.message", params, "/agriculteur/orders");
+            }
+            default -> { }
+        }
     }
 }

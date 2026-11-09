@@ -70,4 +70,8 @@ public interface ProduitMapper {
     @Mapping(target = "imagePrincipale",
             expression = "java(produit.getImages() == null || produit.getImages().isEmpty() ? null : produit.getImages().get(0))")
     ProduitReference toReference(Produit produit);
+
+    @Mapping(target = "imagePrincipale",
+            expression = "java(produit.getImages() == null || produit.getImages().isEmpty() ? null : produit.getImages().get(0))")
+    ProduitApercu toApercu(Produit produit);
 }

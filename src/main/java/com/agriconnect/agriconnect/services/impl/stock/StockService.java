@@ -4,8 +4,11 @@ import com.agriconnect.agriconnect.entity.metier.Utilisateur;
 import com.agriconnect.agriconnect.entity.stock.ArticleStock;
 import com.agriconnect.agriconnect.entity.stock.MouvementStock;
 import com.agriconnect.agriconnect.enums.FrontCodes;
+import com.agriconnect.agriconnect.enums.StatutStock;
 import com.agriconnect.agriconnect.enums.TypeMouvement;
+import com.agriconnect.agriconnect.enums.TypeNotification;
 import com.agriconnect.agriconnect.enums.TypeStock;
+import com.agriconnect.agriconnect.enums.Unite;
 import com.agriconnect.agriconnect.exception.ApiException;
 import com.agriconnect.agriconnect.repository.stock.ArticleStockRepository;
 import com.agriconnect.agriconnect.repository.stock.MouvementStockRepository;
@@ -15,6 +18,7 @@ import com.agriconnect.agriconnect.services.dto.stock.request.MouvementStockRequ
 import com.agriconnect.agriconnect.services.dto.stock.request.StockResume;
 import com.agriconnect.agriconnect.services.dto.stock.response.ArticleStockResponse;
 import com.agriconnect.agriconnect.services.dto.stock.response.MouvementStockResponse;
+import com.agriconnect.agriconnect.services.impl.notification.NotificationService;
 import com.agriconnect.agriconnect.services.mapper.StockMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,6 +29,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Stock d'un agriculteur : récoltes et intrants.
@@ -43,6 +48,7 @@ public class StockService {
     private final ArticleStockRepository articles;
     private final MouvementStockRepository mouvements;
     private final StockMapper mapper;
+    private final NotificationService notifications;
 
     // ------------------------------------------------------------------ lecture
 
@@ -101,6 +107,7 @@ public class StockService {
         ArticleStock article = articleDuProprietaire(id, true);
         verifier(request);
 
+        StatutStock avant = article.getStatut();
         BigDecimal ancienneQuantite = article.getQuantite();
         mapper.mettreAJour(request, article);
         article.setRegion(null);
@@ -111,6 +118,7 @@ public class StockService {
         if (ecart.signum() != 0) {                                 // quantité retouchée : on le garde dans l'historique
             noter(article, ecart.signum() > 0 ? TypeMouvement.ENTREE : TypeMouvement.SORTIE, ecart.abs(), MOTIF_CORRECTION);
         }
+        signalerStockBas(article, avant);
         return mapper.toResponse(article);
     }
 
@@ -127,6 +135,7 @@ public class StockService {
     public ArticleStockResponse enregistrerMouvement(Long articleId, MouvementStockRequest request) {
         ArticleStock article = articleDuProprietaire(articleId, true);   // verrou : deux sorties simultanées ne dépassent pas le stock
 
+        StatutStock avant = article.getStatut();
         TypeMouvement type = FrontCodes.fromCode(TypeMouvement.class, request.type());
         BigDecimal quantite = arrondir(request.quantite());
         BigDecimal nouvelle = type == TypeMouvement.ENTREE
@@ -137,10 +146,20 @@ public class StockService {
         article.setQuantite(nouvelle);
         String motif = (request.motif() == null || request.motif().isBlank()) ? null : request.motif().trim();
         noter(article, type, quantite, motif);
+        signalerStockBas(article, avant);
         return mapper.toResponse(article);
     }
 
     // ------------------------------------------------------------------ interne
+
+    /** Notification « Stock bas » quand l'article PASSE sous son seuil (pas à chaque mouvement tant qu'il y reste). */
+    private void signalerStockBas(ArticleStock article, StatutStock avant) {
+        if (avant != StatutStock.BAS && article.getStatut() == StatutStock.BAS) {
+            notifications.notifier(article.getProprietaire().getId(), TypeNotification.SYSTEME,
+                    "notifications.stock.low.title", "notifications.stock.low.message",
+                    Map.of("article", article.getNom()), "/agriculteur/stock");
+        }
+    }
 
     private void noter(ArticleStock article, TypeMouvement type, BigDecimal quantite, String motif) {
         mouvements.save(MouvementStock.builder()
@@ -156,7 +175,7 @@ public class StockService {
     private void verifier(ArticleStockRequest request) {
         TypeStock type = FrontCodes.fromCode(TypeStock.class, request.type());
         if (type == TypeStock.SEMENCE) throw ApiException.badRequest("errors.stock.typeNotAllowed");
-        FrontCodes.fromCode(com.agriconnect.agriconnect.enums.Unite.class, request.unite());   // code inconnu : 400
+        FrontCodes.fromCode(Unite.class, request.unite());                  // code inconnu : 400
 
         if (request.seuilBas() != null && request.seuilHaut() != null
                 && request.seuilBas().compareTo(request.seuilHaut()) > 0) {

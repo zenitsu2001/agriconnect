@@ -1,6 +1,7 @@
 package com.agriconnect.agriconnect.controller.marche;
 
 import com.agriconnect.agriconnect.services.dto.marche.request.ProduitRequest;
+import com.agriconnect.agriconnect.services.dto.marche.response.ProduitApercu;
 import com.agriconnect.agriconnect.services.dto.marche.response.ProduitReference;
 import com.agriconnect.agriconnect.services.dto.marche.response.ProduitResponse;
 import com.agriconnect.agriconnect.services.dto.parametrage.response.PageResponse;
@@ -55,9 +56,11 @@ public class ProduitController {
         produitService.retirer(id);
     }
 
-    // ProduitController
+//    @GetMapping("/{id}/resume")
+//    public ProduitReference resume(@PathVariable Long id) {
+//        return produitService.reference(id);
+//    }
+
     @GetMapping("/{id}/resume")
-    public ProduitReference resume(@PathVariable Long id) {
-        return produitService.reference(id);
-    }
+    public ProduitApercu resume(@PathVariable Long id) { return produitService.apercu(id); }
 }
