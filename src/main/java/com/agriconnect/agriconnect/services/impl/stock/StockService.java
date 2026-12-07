@@ -41,8 +41,8 @@ import java.util.Map;
 public class StockService {
 
     // Motifs posés par le système : ce sont des clés de traduction que l'interface Angular affiche dans la langue choisie
-    static final String MOTIF_INITIAL = "farmer.stock.motif.initial";
-    static final String MOTIF_CORRECTION = "farmer.stock.motif.correction";
+    public static final String MOTIF_INITIAL = "farmer.stock.motif.initial";
+    public static final String MOTIF_CORRECTION = "farmer.stock.motif.correction";
 
     private final UtilisateurCourant courant;
     private final ArticleStockRepository articles;
